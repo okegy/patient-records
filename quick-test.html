@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Patient Records System - Quick Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .test-section {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .success { background-color: #d4edda; border-color: #c3e6cb; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; }
+        button {
+            background: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover { background: #0056b3; }
+        .status { font-weight: bold; margin: 10px 0; }
+        .endpoint { font-family: monospace; background: #f8f9fa; padding: 2px 6px; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🏥 Patient Records System - Quick Test</h1>
+        <p>This page tests the basic functionality of your Patient Records Management System.</p>
+
+        <div class="test-section info">
+            <h3>📊 System Status</h3>
+            <div class="status" id="system-status">Checking...</div>
+            <button onclick="testHealth()">Test API Health</button>
+        </div>
+
+        <div class="test-section">
+            <h3>🔐 Authentication Tests</h3>
+            <div class="status" id="auth-status">Ready to test</div>
+            <button onclick="testRegistration()">Test Registration</button>
+            <button onclick="testLogin()">Test Login</button>
+        </div>
+
+        <div class="test-section">
+            <h3>👥 Patient Management Tests</h3>
+            <div class="status" id="patient-status">Ready to test</div>
+            <button onclick="testPatientCreation()">Test Patient Creation</button>
+            <button onclick="testPatientList()">Test Patient List</button>
+        </div>
+
+        <div class="test-section">
+            <h3>📝 Test Results</h3>
+            <div id="test-results"></div>
+        </div>
+
+        <div class="test-section info">
+            <h3>💡 Quick Setup Instructions</h3>
+            <ol>
+                <li><strong>Backend Server:</strong> Already running on <span class="endpoint">http://localhost:3001</span></li>
+                <li><strong>Frontend App:</strong> Running on <span class="endpoint">http://localhost:3004</span></li>
+                <li><strong>Database:</strong> Using MongoDB Memory Server for testing</li>
+            </ol>
+            <p><strong>Sample Login Credentials:</strong></p>
+            <ul>
+                <li><strong>Doctor:</strong> doctor@hospital.com / password123</li>
+                <li><strong>Patient:</strong> john.doe@email.com / password123</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        let testResults = [];
+
+        async function testHealth() {
+            try {
+                const response = await fetch('http://localhost:3001/api/health');
+                const data = await response.json();
+
+                if (response.ok) {
+                    document.getElementById('system-status').innerHTML = '✅ API Server is running';
+                    document.getElementById('system-status').className = 'status success';
+                    addResult('Health Check', 'PASS', data);
+                } else {
+                    throw new Error('Health check failed');
+                }
+            } catch (error) {
+                document.getElementById('system-status').innerHTML = '❌ API Server not responding';
+                document.getElementById('system-status').className = 'status error';
+                addResult('Health Check', 'FAIL', error.message);
+            }
+        }
+
+        async function testRegistration() {
+            try {
+                const response = await fetch('http://localhost:3001/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: 'Test User',
+                        email: 'test@example.com',
+                        password: 'password123',
+                        role: 'patient'
+                    })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    addResult('User Registration', 'PASS', data);
+                } else {
+                    addResult('User Registration', 'FAIL', data.message || 'Registration failed');
+                }
+            } catch (error) {
+                addResult('User Registration', 'FAIL', error.message);
+            }
+        }
+
+        async function testLogin() {
+            try {
+                const response = await fetch('http://localhost:3001/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'test@example.com',
+                        password: 'password123'
+                    })
+                });
+                const data = await response.json();
+
+                if (response.ok) {
+                    addResult('User Login', 'PASS', 'Login successful');
+                } else {
+                    addResult('User Login', 'FAIL', data.message || 'Login failed');
+                }
+            } catch (error) {
+                addResult('User Login', 'FAIL', error.message);
+            }
+        }
+
+        async function testPatientCreation() {
+            try {
+                // First need to login to get token
+                const loginResponse = await fetch('http://localhost:3001/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'doctor@hospital.com',
+                        password: 'password123'
+                    })
+                });
+
+                if (!loginResponse.ok) {
+                    addResult('Patient Creation', 'SKIP', 'Need valid login first');
+                    return;
+                }
+
+                const loginData = await loginResponse.json();
+                const token = loginData.token;
+
+                const response = await fetch('http://localhost:3001/api/patients', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        name: 'John Doe',
+                        age: 35,
+                        gender: 'Male',
+                        phone: '+1234567890',
+                        email: 'john.doe@email.com',
+                        address: '123 Test Street',
+                        diagnosis: 'General Check-up',
+                        treatment: 'Initial consultation',
+                        priority: 'medium',
+                        status: 'active'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    addResult('Patient Creation', 'PASS', 'Patient created successfully');
+                } else {
+                    addResult('Patient Creation', 'FAIL', data.message || 'Patient creation failed');
+                }
+            } catch (error) {
+                addResult('Patient Creation', 'FAIL', error.message);
+            }
+        }
+
+        async function testPatientList() {
+            try {
+                // First need to login to get token
+                const loginResponse = await fetch('http://localhost:3001/api/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'doctor@hospital.com',
+                        password: 'password123'
+                    })
+                });
+
+                if (!loginResponse.ok) {
+                    addResult('Patient List', 'SKIP', 'Need valid login first');
+                    return;
+                }
+
+                const loginData = await loginResponse.json();
+                const token = loginData.token;
+
+                const response = await fetch('http://localhost:3001/api/patients', {
+                    method: 'GET',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    addResult('Patient List', 'PASS', `Retrieved ${data.data?.length || 0} patients`);
+                } else {
+                    addResult('Patient List', 'FAIL', data.message || 'Patient list failed');
+                }
+            } catch (error) {
+                addResult('Patient List', 'FAIL', error.message);
+            }
+        }
+
+        function addResult(testName, status, details) {
+            testResults.push({ testName, status, details });
+            updateResultsDisplay();
+        }
+
+        function updateResultsDisplay() {
+            const resultsDiv = document.getElementById('test-results');
+            resultsDiv.innerHTML = testResults.map(result => `
+                <div style="margin: 5px 0; padding: 5px; border-radius: 3px;
+                     background: ${result.status === 'PASS' ? '#d4edda' : result.status === 'FAIL' ? '#f8d7da' : '#fff3cd'}">
+                    <strong>${result.testName}:</strong> ${result.status} - ${result.details}
+                </div>
+            `).join('');
+        }
+
+        // Auto-run health check on page load
+        window.onload = function() {
+            testHealth();
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6.0
+    container_name: patient-records-mongo
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: patient_records
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+      - ./mongo-init:/docker-entrypoint-initdb.d
+
+  backend:
+    build: ./patient-records-api
+    container_name: patient-records-backend
+    restart: always
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MONGODB_URI: "mongodb+srv://sigaakashkishore_db_user:<db_password>@cluster0.icvpgve.mongodb.net/"
+      JWT_SECRET: "9cb30c45ece32a7375b933878d5a51d3b757e55bac7bac4f49d7eec7b525b7ee"
+      SESSION_TIMEOUT: 3600
+      CORS_ORIGIN: http://localhost:3001
+      RATE_LIMIT_WINDOW: 900000
+      RATE_LIMIT_MAX: 100
+    ports:
+      - "3000:3000"
+    depends_on:
+      - mongodb
+    volumes:
+      - ./patient-records-api:/usr/src/app
+      - /usr/src/app/node_modules
+
+  frontend:
+    build: ./patient-records-frontend
+    container_name: patient-records-frontend
+    restart: always
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:
